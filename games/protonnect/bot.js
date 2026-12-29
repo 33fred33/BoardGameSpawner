@@ -179,6 +179,24 @@ function createBot(cards) {
     return actions[randomInt(actions.length)];
   }
 
+  // Deals again everything the bot can't see: the opponent's hand, the deck and
+  // the bot's own last draw if the tree has not revealed it (else -1).
+  function redeal(game, me, hiddenDraw) {
+    const opponent = 1 - me;
+    const own = game.hands[me];
+    const hidden = game.deck.concat(game.hands[opponent]);
+    if (hiddenDraw >= 0) hidden.push(own.splice(own.indexOf(hiddenDraw), 1)[0]);
+    shuffle(hidden);
+    if (hiddenDraw >= 0) own.push(hidden.pop());
+    game.hands[opponent] = hidden.splice(0, game.hands[opponent].length);
+    game.deck = hidden;
+    // The new cards may leave the player to move without a legal move.
+    if (!canMove(game, game.turn)) {
+      game.turn = 1 - game.turn;
+      if (!canMove(game, game.turn)) game.over = true;
+    }
+  }
+
   // The game as this player sees it, and the cards they can't see.
   function readView(view, me) {
     const game = newGame();
@@ -242,12 +260,12 @@ function createBot(cards) {
 
     const reward = (end) => Math.max(-1, Math.min(1, (end.scores[me] - end.scores[opponent]) / rewardScale));
 
-    function simulate() {
+    function simulate(hiddenDraw) {
       if (game.over) return reward(game);
       let total = 0;
       for (let i = 0; i < playouts; i++) {
         copyGame(trial, game);
-        shuffle(trial.deck);
+        redeal(trial, me, hiddenDraw);
         while (!trial.over) play(trial, randomAction(trial));
         total += reward(trial);
       }
@@ -304,7 +322,7 @@ function createBot(cards) {
         }
       }
 
-      const result = simulate();
+      const result = simulate(hiddenDraw);
       for (const item of path) {
         item.n++;
         item.w += result;
@@ -335,7 +353,7 @@ function createBot(cards) {
   }
 
   // Everything but chooseMove is only for tests.
-  return { chooseMove, search, readView, legalActions, play, encode, cellAt, typeOf, types };
+  return { chooseMove, search, readView, redeal, legalActions, play, encode, cellAt, typeOf, types };
 }
 
 // The bot for the match layer. It thinks in a background thread so the page
