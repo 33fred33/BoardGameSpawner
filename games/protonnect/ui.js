@@ -15,7 +15,7 @@ startGame(rules, (root, view, me, sendMove, ready) => {
   if (!view.hand.includes(selected)) selected = null;
   dropIllegalGhost();
   draw();
-});
+}, protonnectBot);
 
 function draw() {
   const { root, view, me, ready } = current;

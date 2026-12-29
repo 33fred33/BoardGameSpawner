@@ -11,11 +11,16 @@
 //   view(state, p)       returns what player p may see; hide secrets here
 // and render(root, view, me, sendMove, ready) draws the game into root. ready is
 // false while a player is missing; moves are refused until it is true.
+//
+// A game may also pass a bot, which then can take every seat but the host's:
+//   isTurn(view, p)      whether the bot should move now in seat p
+//   chooseMove(view, p)  returns a Promise of a move; it gets only p's view
 
 const PEER_PREFIX = "boardgamespawner-";
 const CONNECT_TIMEOUT_MS = 20000;
+const BOT_MIN_MS = 700; // so that people can follow the bot's moves
 
-function startGame(rules, render) {
+function startGame(rules, render, bot = null) {
   const bar = document.getElementById("match");
   const root = document.getElementById("game");
   const ui = { status: "", error: "", code: "", link: "" };
@@ -26,15 +31,19 @@ function startGame(rules, render) {
 
   // ---------- Host ----------
 
-  function hostMatch() {
+  // With bots in the other seats the match stays in this browser: no peer.
+  function hostMatch(withBot) {
     const code = randomCode();
-    const peer = new Peer(PEER_PREFIX + code);
+    const peer = withBot ? null : new Peer(PEER_PREFIX + code);
     // seats[p] = { conn, token, info }; the host's own seat has no connection.
     const seats = Array.from({ length: rules.players }, () => ({ conn: null, token: null, info: "" }));
     let state = rules.setup();
+    let thinking = null; // the state a bot is choosing a move for
 
-    const isConnected = (p) => p === 0 || seats[p].conn !== null;
+    const isConnected = (p) => p === 0 || withBot || seats[p].conn !== null;
     const allConnected = () => seats.every((_, p) => isConnected(p));
+
+    if (withBot) return refresh();
 
     setStatus("Creating match...");
     peer.on("open", () => {
@@ -99,6 +108,24 @@ function startGame(rules, render) {
       return null;
     }
 
+    function askBot() {
+      const p = seats.findIndex((_, i) => i > 0 && bot.isTurn(rules.view(state, i), i));
+      thinking = p < 0 ? null : state;
+      if (p < 0) return;
+      const asked = state;
+      const pause = new Promise((resolve) => setTimeout(resolve, BOT_MIN_MS));
+      Promise.all([bot.chooseMove(rules.view(state, p), p), pause]).then(([move]) => {
+        if (state !== asked) return; // the game was restarted meanwhile
+        const error = play(p, move);
+        if (error) throw new Error(error);
+      }).catch((err) => {
+        if (state !== asked) return;
+        thinking = null;
+        ui.status = "The bot can't continue";
+        showError(err.message + " Restart the game to try again.");
+      });
+    }
+
     function restart() {
       state = rules.setup();
       refresh();
@@ -106,6 +133,7 @@ function startGame(rules, render) {
 
     // Send every player their own view, then redraw the host's screen.
     function refresh() {
+      if (withBot) askBot();
       const players = seats.map((_, p) => isConnected(p));
       seats.forEach((seat, p) => {
         if (seat.conn) seat.conn.send({ type: "update", you: p, players, view: rules.view(state, p) });
@@ -115,7 +143,8 @@ function startGame(rules, render) {
       ui.me = 0;
       ui.infos = () => seats.map((s) => s.info);
       ui.restart = restart;
-      ui.status = !ui.code ? "Creating match..." : allConnected() ? "Connected" : "Waiting for players...";
+      if (withBot) ui.status = thinking ? "Bot is thinking..." : "Playing against the bot";
+      else ui.status = !ui.code ? "Creating match..." : allConnected() ? "Connected" : "Waiting for players...";
       drawBar();
       drawGame(rules.view(state, 0), 0, (move) => {
         const error = play(0, move);
@@ -260,7 +289,8 @@ function startGame(rules, render) {
       if (code) location.search = "?join=" + encodeURIComponent(code);
     };
     bar.replaceChildren(
-      el("button", { id: "create", textContent: "Create match", onclick: hostMatch }),
+      el("button", { id: "create", textContent: "Create match", onclick: () => hostMatch(false) }),
+      ...(bot ? [el("button", { id: "play-bot", textContent: "Play against bot", onclick: () => hostMatch(true) })] : []),
       el("span", { textContent: "or" }),
       form
     );
