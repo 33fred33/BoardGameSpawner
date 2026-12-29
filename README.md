@@ -14,4 +14,4 @@ The host's browser runs the match, so it ends if the host closes or refreshes th
 2. Write the rules in `rules.js` and the drawing in `ui.js`. The comment at the top of `core/match.js` describes what each needs.
 3. Link it from `index.html`.
 
-For hidden information, such as cards in hand, remove whatever a player shouldn't see in `view(state, player)`. Only the host's browser holds the full state.
+For hidden information, such as cards in hand (see `games/protonnect`), remove whatever a player shouldn't see in `view(state, player)`. Only the host's browser holds the full state.

@@ -1,0 +1,21 @@
+body { max-width: 1100px; margin: 1rem auto; }
+h1 { margin: 0.5rem 0; }
+
+.opponent, .hand, .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.opponent { margin-bottom: 0.5rem; }
+.opponent img { width: 60px; }
+#deck { margin-left: auto; }
+
+#board { position: relative; height: 55vh; min-height: 300px; overflow: hidden; background: #d9d6cc; border: 1px solid #999; cursor: grab; touch-action: none; user-select: none; }
+#board:active { cursor: grabbing; }
+#world { position: absolute; left: 50%; top: 50%; transform-origin: 0 0; }
+.card { position: absolute; max-width: none; }
+.card.last { outline: 3px solid #7b2cbf; outline-offset: -3px; }
+.card.ghost { opacity: 0.8; outline: 3px dashed #222; outline-offset: -3px; }
+.target { position: absolute; box-sizing: border-box; padding: 0; background: rgba(255, 200, 0, 0.25); border: 3px solid #e0a800; cursor: pointer; }
+.zoom { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; }
+
+.hand button { padding: 4px; background: #eee; border: 3px solid transparent; cursor: pointer; }
+.hand button.selected { border-color: #e0a800; }
+.hand img { display: block; width: 160px; }
+.actions { margin-top: 0.75rem; }

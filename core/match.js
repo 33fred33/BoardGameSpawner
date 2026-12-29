@@ -9,7 +9,8 @@
 //   setup()              returns the initial state (plain JSON data)
 //   move(state, p, m)    returns the new state, or throws an Error if illegal
 //   view(state, p)       returns what player p may see; hide secrets here
-// and render(root, view, me, sendMove) draws the game into root.
+// and render(root, view, me, sendMove, ready) draws the game into root. ready is
+// false while a player is missing; moves are refused until it is true.
 
 const PEER_PREFIX = "boardgamespawner-";
 const CONNECT_TIMEOUT_MS = 20000;
@@ -119,7 +120,7 @@ function startGame(rules, render) {
       drawGame(rules.view(state, 0), 0, (move) => {
         const error = play(0, move);
         if (error) showError(error);
-      });
+      }, allConnected());
     }
   }
 
@@ -173,7 +174,7 @@ function startGame(rules, render) {
         ui.restart = () => conn.send({ type: "restart" });
         ui.status = msg.players.every(Boolean) ? "Connected" : "Waiting for players...";
         drawBar();
-        drawGame(msg.view, msg.you, (move) => conn.send({ type: "move", move }));
+        drawGame(msg.view, msg.you, (move) => conn.send({ type: "move", move }), msg.players.every(Boolean));
       });
     });
   }
@@ -293,9 +294,9 @@ function startGame(rules, render) {
     bar.replaceChildren(...parts);
   }
 
-  function drawGame(view, me, sendMove) {
+  function drawGame(view, me, sendMove, ready) {
     root.replaceChildren();
-    render(root, view, me, sendMove);
+    render(root, view, me, sendMove, ready);
   }
 
   function setStatus(text) {
