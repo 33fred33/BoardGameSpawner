@@ -8,6 +8,8 @@ Open `index.html` in a browser, pick a game and click **Create match**. The othe
 
 The host's browser runs the match, so it ends if the host closes or refreshes the page. Other players can refresh and get their seat back.
 
+The rules of Protonnect are in [games/protonnect/RULES.md](games/protonnect/RULES.md).
+
 ## Add a game
 
 1. Copy `games/tictactoe` to a new folder.
