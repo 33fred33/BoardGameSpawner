@@ -4,6 +4,8 @@ h1 { margin: 0.5rem 0; }
 .opponent, .hand, .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .opponent { margin-bottom: 0.5rem; }
 .opponent img { width: 60px; }
+#scores { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; align-items: baseline; margin: 0.5rem 0; font-size: 1.25rem; font-weight: bold; }
+#last-move { font-size: 1rem; font-weight: normal; }
 #deck { margin-left: auto; }
 
 #board { position: relative; height: 55vh; min-height: 300px; overflow: hidden; background: #d9d6cc; border: 1px solid #999; cursor: grab; touch-action: none; user-select: none; }
@@ -12,6 +14,7 @@ h1 { margin: 0.5rem 0; }
 .card { position: absolute; max-width: none; }
 .card.last { outline: 3px solid #7b2cbf; outline-offset: -3px; }
 .card.ghost { opacity: 0.8; outline: 3px dashed #222; outline-offset: -3px; }
+.link { position: absolute; height: 18px; border-radius: 9px; background: rgba(255, 212, 0, 0.6); pointer-events: none; }
 .target { position: absolute; box-sizing: border-box; padding: 0; background: rgba(255, 200, 0, 0.25); border: 3px solid #e0a800; cursor: pointer; }
 .zoom { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; }
 

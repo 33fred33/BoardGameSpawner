@@ -21,6 +21,10 @@ function draw() {
   const { root, view, me, ready } = current;
   const opponent = 1 - me;
   root.replaceChildren(
+    el("div", { id: "scores" },
+      el("span", { textContent: "You: " + view.scores[me] }),
+      el("span", { textContent: "Opponent: " + view.scores[opponent] }),
+      el("span", { id: "last-move", textContent: lastMove(view, me) })),
     el("div", { className: "opponent" },
       el("span", { textContent: "Opponent's hand:" }),
       ...Array.from({ length: view.handCounts[opponent] }, () => cardImage("back", "Hidden card")),
@@ -39,14 +43,49 @@ function draw() {
   applyCamera();
 }
 
+function points(n) {
+  return n + (n === 1 ? " point" : " points");
+}
+
+function lastMove(view, me) {
+  if (!view.last) return "";
+  return (view.last.player === me ? "Your last card scored " : "Opponent's last card scored ") + points(view.last.points) + ".";
+}
+
 function message(view, me, ready) {
-  if (view.over) return "Game over: no more moves.";
+  if (view.over) {
+    const lead = view.scores[me] - view.scores[1 - me];
+    return "Game over: " + (lead > 0 ? "you win!" : lead < 0 ? "your opponent wins." : "it's a draw.");
+  }
   if (!ready) return "Waiting for the other player to join. You can't place cards until then.";
+  if (view.turn !== me && ghost) return "Opponent's turn. Your planned card would score " + points(ghostPoints()) + " now.";
   if (view.turn !== me) return (view.skipped ? "You had no legal move, so your turn was skipped. " : "") + "Opponent's turn. You can plan your next move.";
   if (!selected) return (view.skipped ? "Your opponent has no legal move. " : "") + "Your turn. Choose a card from your hand.";
   if (!legalTargets(view.placed, selected).length) return "This card can't be placed anywhere. Choose another one.";
   if (!ghost) return "Choose a highlighted half to cover: a blank one, or a symbol your card beats.";
-  return "Rotate the card if you want, then place it.";
+  return "This scores " + points(ghostPoints()) + ". Rotate the card if you want, then place it.";
+}
+
+// The board as it would be with the planned card on it.
+function plannedBoard() {
+  return [...current.view.placed, { card: selected, ...ghost }];
+}
+
+function ghostPoints() {
+  return connections(plannedBoard()).cards.length;
+}
+
+// A bar between the symbols of two connected cards.
+function linkBar([a, b]) {
+  const bar = el("div", { className: "link" });
+  const length = Math.hypot(b.x - a.x, b.y - a.y) * CELL;
+  Object.assign(bar.style, {
+    left: (a.x + b.x + 1) / 2 * CELL + "px",
+    top: (a.y + b.y + 1) / 2 * CELL + "px",
+    width: length - 0.5 * CELL + "px",
+    transform: "translate(-50%, -50%) rotate(" + Math.atan2(b.y - a.y, b.x - a.x) + "rad)",
+  });
+  return bar;
 }
 
 function drawBoard(view) {
@@ -60,6 +99,10 @@ function drawBoard(view) {
     const image = boardCard({ card: selected, ...ghost });
     image.classList.add("ghost");
     world.append(image);
+  }
+  // Show what the planned card would connect to, or else what the last one did.
+  if (ghost || view.last) {
+    for (const link of connections(ghost ? plannedBoard() : view.placed).links) world.append(linkBar(link));
   }
   if (selected) {
     const cells = visibleCells(view.placed);

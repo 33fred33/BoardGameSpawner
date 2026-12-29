@@ -10,6 +10,8 @@
 
 const HAND_SIZE = 3;
 const BLANK_OFFSETS = [[-1, 0], [0, -1], [1, 0], [0, 1]];
+// Compass directions in clockwise order, as [dx, dy] steps.
+const DIRECTIONS = { N: [0, -1], NE: [1, -1], E: [1, 0], SE: [1, 1], S: [0, 1], SW: [-1, 1], W: [-1, 0], NW: [-1, -1] };
 const BEATS = { scissors: "paper", paper: "rock", rock: "scissors" };
 
 const rules = {
@@ -23,7 +25,7 @@ const rules = {
       { card: deck.pop(), x: 1, y: 0, rot: 3 },
     ];
     const hands = Array.from({ length: rules.players }, () => deck.splice(-HAND_SIZE));
-    return { deck, hands, placed, turn: 0, skipped: false, over: false };
+    return { deck, hands, placed, turn: 0, skipped: false, over: false, scores: hands.map(() => 0), last: null };
   },
 
   // A move is { card, x, y, rot }, like a placed card.
@@ -40,12 +42,15 @@ const rules = {
     if (deck.length) hands[player].push(deck.pop());
 
     const placed = [...state.placed, { card, x, y, rot }];
+    const points = connections(placed).cards.length;
+    const scores = state.scores.map((score, p) => (p === player ? score + points : score));
+
     // The turn passes to the next player who can move, which may be the same
     // player again. If nobody can move, the game is over.
     const order = hands.map((_, i) => (player + 1 + i) % rules.players);
     const next = order.find((p) => hands[p].some((id) => legalTargets(placed, id).length > 0));
     const over = next === undefined;
-    return { deck, hands, placed, turn: over ? order[0] : next, skipped: !over && next !== order[0], over };
+    return { deck, hands, placed, turn: over ? order[0] : next, skipped: !over && next !== order[0], over, scores, last: { player, points } };
   },
 
   // Players see their own hand, but only how many cards the others and the
@@ -59,6 +64,8 @@ const rules = {
       turn: state.turn,
       skipped: state.skipped,
       over: state.over,
+      scores: state.scores,
+      last: state.last, // who played the last card and what it scored
     };
   },
 };
@@ -75,8 +82,45 @@ function visibleCells(placed) {
   return cells;
 }
 
+function cardInfo(id) {
+  return CARDS.find((c) => c.id === id);
+}
+
 function symbolOf(card) {
-  return CARDS.find((c) => c.id === card).symbol;
+  return cardInfo(card).symbol;
+}
+
+// The directions of a placed card's lines, after its rotation.
+function lineDirections({ card, rot }) {
+  const names = Object.keys(DIRECTIONS);
+  return cardInfo(card).edges.map((edge) => names[(names.indexOf(edge) + 2 * rot) % 8]);
+}
+
+// What the last placed card reaches through full connections: neighbours of the
+// same color whose lines point at each other. Returns { cards, links }: the
+// placed cards reached (one point each, the last card itself not included) and
+// the connected pairs.
+function connections(placed) {
+  const cells = visibleCells(placed);
+  const showing = new Map(); // the card whose symbol shows in each cell
+  for (const p of placed) {
+    if (cells.get(p.x + "," + p.y) !== "blank") showing.set(p.x + "," + p.y, p);
+  }
+  const names = Object.keys(DIRECTIONS);
+  const reached = [placed[placed.length - 1]];
+  const links = [];
+  // The list grows while we go through it, until nothing new is reached.
+  for (const from of reached) {
+    for (const direction of lineDirections(from)) {
+      const [dx, dy] = DIRECTIONS[direction];
+      const to = showing.get((from.x + dx) + "," + (from.y + dy));
+      const back = names[(names.indexOf(direction) + 4) % 8];
+      if (!to || cardInfo(to.card).color !== cardInfo(from.card).color || !lineDirections(to).includes(back)) continue;
+      if (!links.some(([a, b]) => a === to && b === from)) links.push([from, to]);
+      if (!reached.includes(to)) reached.push(to);
+    }
+  }
+  return { cards: reached.slice(1), links };
 }
 
 // The rotations a card can have with its symbol half on cell (x, y). The cell

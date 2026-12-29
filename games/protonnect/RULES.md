@@ -23,13 +23,13 @@ This is rare, but possible. There are always at least two white halves showing, 
 
 ![Both white halves are surrounded by other cards](docs/no-legal-move.svg)
 
-## Scoring (draft, not in the game yet)
+## Scoring
 
-The player with more points at the end of the game wins.
+The player with more points at the end of the game wins. Equal scores are a draw.
 
 Two cards have a **full connection** when they are the same color, sit next to each other (straight or diagonally), and each has a line pointing at the other.
 
-When you play a card, you score one point for every other card you can reach from it through full connections, directly or through other cards. The card you played is not counted, and each card counts once.
+When you play a card, you score one point for every other card you can reach from it through full connections, directly or through other cards. The card you played is never counted, and each card counts once. Covered cards no longer connect anything, but points already scored are kept.
 
 In the sketches, the purple outline is the card just played, yellow marks full connections, and the numbers count the cards that score.
 
