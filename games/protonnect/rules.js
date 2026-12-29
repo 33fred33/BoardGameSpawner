@@ -4,9 +4,13 @@
 // in cell (x, y) and its blank half is in the next cell over. rot counts
 // clockwise quarter turns, so the blank half is on the left (rot 0), top (1),
 // right (2) or bottom (3). x grows to the right and y grows downwards.
+//
+// The symbol half of a new card covers either a blank half or a symbol that it
+// beats. The blank half always goes on an empty cell.
 
 const HAND_SIZE = 3;
 const BLANK_OFFSETS = [[-1, 0], [0, -1], [1, 0], [0, 1]];
+const BEATS = { scissors: "paper", paper: "rock", rock: "scissors" };
 
 const rules = {
   players: 2,
@@ -19,7 +23,7 @@ const rules = {
       { card: deck.pop(), x: 1, y: 0, rot: 3 },
     ];
     const hands = Array.from({ length: rules.players }, () => deck.splice(-HAND_SIZE));
-    return { deck, hands, placed, turn: 0, over: false };
+    return { deck, hands, placed, turn: 0, skipped: false, over: false };
   },
 
   // A move is { card, x, y, rot }, like a placed card.
@@ -28,7 +32,7 @@ const rules = {
     if (player !== state.turn) throw new Error("It's not your turn.");
     const { card, x, y, rot } = move || {};
     if (!state.hands[player].includes(card)) throw new Error("That card is not in your hand.");
-    if (!legalRotations(state.placed, x, y).includes(rot)) throw new Error("You can't place the card there.");
+    if (!legalRotations(state.placed, card, x, y).includes(rot)) throw new Error("You can't place the card there.");
 
     const deck = state.deck.slice();
     const hands = state.hands.map((hand) => hand.slice());
@@ -36,8 +40,12 @@ const rules = {
     if (deck.length) hands[player].push(deck.pop());
 
     const placed = [...state.placed, { card, x, y, rot }];
-    const over = hands.every((hand) => hand.length === 0) || openBlanks(placed).length === 0;
-    return { deck, hands, placed, turn: (player + 1) % rules.players, over };
+    // The turn passes to the next player who can move, which may be the same
+    // player again. If nobody can move, the game is over.
+    const order = hands.map((_, i) => (player + 1 + i) % rules.players);
+    const next = order.find((p) => hands[p].some((id) => legalTargets(placed, id).length > 0));
+    const over = next === undefined;
+    return { deck, hands, placed, turn: over ? order[0] : next, skipped: !over && next !== order[0], over };
   },
 
   // Players see their own hand, but only how many cards the others and the
@@ -49,39 +57,45 @@ const rules = {
       deckCount: state.deck.length,
       placed: state.placed,
       turn: state.turn,
+      skipped: state.skipped,
       over: state.over,
     };
   },
 };
 
-// What is visible in each used cell: a Map from "x,y" to "symbol" or "blank".
+// What is visible in each used cell: a Map from "x,y" to "blank",
+// "rock", "paper" or "scissors".
 function visibleCells(placed) {
   const cells = new Map();
-  for (const { x, y, rot } of placed) {
+  for (const { card, x, y, rot } of placed) {
     const [dx, dy] = BLANK_OFFSETS[rot];
-    cells.set(x + "," + y, "symbol");
+    cells.set(x + "," + y, symbolOf(card));
     cells.set((x + dx) + "," + (y + dy), "blank");
   }
   return cells;
 }
 
+function symbolOf(card) {
+  return CARDS.find((c) => c.id === card).symbol;
+}
+
 // The rotations a card can have with its symbol half on cell (x, y). The cell
-// must show a blank half, and the new card's own blank half needs an empty cell.
-function legalRotations(placed, x, y) {
+// must show a blank half or a symbol that the card beats, and the card's own
+// blank half needs an empty cell.
+function legalRotations(placed, card, x, y) {
   const cells = visibleCells(placed);
-  if (cells.get(x + "," + y) !== "blank") return [];
+  if (!["blank", BEATS[symbolOf(card)]].includes(cells.get(x + "," + y))) return [];
   return [0, 1, 2, 3].filter((rot) => {
     const [dx, dy] = BLANK_OFFSETS[rot];
     return !cells.has((x + dx) + "," + (y + dy));
   });
 }
 
-// The blank halves that can still be covered, as [x, y] pairs.
-function openBlanks(placed) {
-  return [...visibleCells(placed)]
-    .filter(([, kind]) => kind === "blank")
-    .map(([key]) => key.split(",").map(Number))
-    .filter(([x, y]) => legalRotations(placed, x, y).length > 0);
+// The cells that a card's symbol half can cover, as [x, y] pairs.
+function legalTargets(placed, card) {
+  return [...visibleCells(placed).keys()]
+    .map((key) => key.split(",").map(Number))
+    .filter(([x, y]) => legalRotations(placed, card, x, y).length > 0);
 }
 
 function shuffle(list) {

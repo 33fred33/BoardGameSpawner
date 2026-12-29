@@ -13,7 +13,7 @@ let lastWheel = 0;
 startGame(rules, (root, view, me, sendMove, ready) => {
   current = { root, view, me, sendMove, ready };
   if (!view.hand.includes(selected)) selected = null;
-  if (!selected || !ghost || !legalRotations(view.placed, ghost.x, ghost.y).includes(ghost.rot)) ghost = null;
+  dropIllegalGhost();
   draw();
 });
 
@@ -42,9 +42,10 @@ function draw() {
 function message(view, me, ready) {
   if (view.over) return "Game over: no more moves.";
   if (!ready) return "Waiting for the other player to join. You can't place cards until then.";
-  if (view.turn !== me) return "Opponent's turn. You can plan your next move.";
-  if (!selected) return "Your turn. Choose a card from your hand.";
-  if (!ghost) return "Choose a highlighted blank half to cover.";
+  if (view.turn !== me) return (view.skipped ? "You had no legal move, so your turn was skipped. " : "") + "Opponent's turn. You can plan your next move.";
+  if (!selected) return (view.skipped ? "Your opponent has no legal move. " : "") + "Your turn. Choose a card from your hand.";
+  if (!legalTargets(view.placed, selected).length) return "This card can't be placed anywhere. Choose another one.";
+  if (!ghost) return "Choose a highlighted half to cover: a blank one, or a symbol your card beats.";
   return "Rotate the card if you want, then place it.";
 }
 
@@ -61,8 +62,9 @@ function drawBoard(view) {
     world.append(image);
   }
   if (selected) {
-    for (const [x, y] of openBlanks(view.placed)) {
-      const target = el("button", { className: "target", ariaLabel: "Blank half at " + x + ", " + y, onclick: () => chooseTarget(x, y) });
+    const cells = visibleCells(view.placed);
+    for (const [x, y] of legalTargets(view.placed, selected)) {
+      const target = el("button", { className: "target", ariaLabel: "Cover " + cells.get(x + "," + y) + " half at " + x + ", " + y, onclick: () => chooseTarget(x, y) });
       Object.assign(target.style, { left: x * CELL + "px", top: y * CELL + "px", width: CELL + "px", height: CELL + "px" });
       world.append(target);
     }
@@ -108,19 +110,24 @@ function canPlay() {
 
 function selectCard(id) {
   selected = selected === id ? null : id;
-  if (!selected) ghost = null;
+  dropIllegalGhost();
   draw();
+}
+
+// A planned position may not suit a newly chosen card or a changed board.
+function dropIllegalGhost() {
+  if (!selected || !ghost || !legalRotations(current.view.placed, selected, ghost.x, ghost.y).includes(ghost.rot)) ghost = null;
 }
 
 function chooseTarget(x, y) {
   if (ghost && ghost.x === x && ghost.y === y) return rotateGhost();
-  ghost = { x, y, rot: legalRotations(current.view.placed, x, y)[0] };
+  ghost = { x, y, rot: legalRotations(current.view.placed, selected, x, y)[0] };
   draw();
 }
 
 function rotateGhost() {
   if (!ghost) return;
-  const options = legalRotations(current.view.placed, ghost.x, ghost.y);
+  const options = legalRotations(current.view.placed, selected, ghost.x, ghost.y);
   ghost.rot = options[(options.indexOf(ghost.rot) + 1) % options.length];
   draw();
 }
