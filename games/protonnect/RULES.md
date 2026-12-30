@@ -1,6 +1,24 @@
 # Protonnect rules
 
-Two players, 32 cards. Each card has a white half and a colored half with a symbol (rock, paper or scissors) and three connection lines.
+Two players and one deck of cards. Each card has a white half and a colored half with a symbol (rock, paper or scissors) and connection lines.
+
+## Decks
+
+The host picks a deck before starting. The rules are the same for all of them.
+
+| Deck | Cards | Lines per card | Contents |
+|---|---|---|---|
+| Original | 32 | 3 | The [paper prototype](../../assets/prototypes/Cards_proto_v1.jpeg) |
+| Long | 72 | 4 | [Picture of all cards](../../assets/long-deck.png) |
+
+The long deck has 18 cards in each of the four colors:
+
+- Six rocks, six papers and six scissors per color.
+- 18 connection patterns, the same in every color. No two are the same after turning the card. There are 20 such patterns with four lines; the two left out look the same after every quarter turn (a + and an x).
+- The symbol on a pattern changes between colors. Every pattern has all three symbols across the four colors.
+- Each direction is used by 9 of the 18 patterns, except right (10) and left (8), as drawn with the white half on the left.
+
+To add a deck, describe its cards in `DECKS` in [cards.js](cards.js). The pictures are drawn from that description.
 
 ## Setup and turns
 

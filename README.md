@@ -10,13 +10,15 @@ In Protonnect you can also click **Play against bot**. [BOT.md](games/protonnect
 
 The host's browser runs the match, so it ends if the host closes or refreshes the page. Other players can refresh and get their seat back.
 
-The rules of Protonnect are in [games/protonnect/RULES.md](games/protonnect/RULES.md).
+Protonnect has several decks: choose one before creating the match. The rules and decks of Protonnect are in [games/protonnect/RULES.md](games/protonnect/RULES.md).
 
 ## Add a game
 
 1. Copy `games/tictactoe` to a new folder.
 2. Write the rules in `rules.js` and the drawing in `ui.js`. The comment at the top of `core/match.js` describes what each needs.
 3. Link it from `index.html`.
+
+A game can also offer variants to choose from before the match, such as decks: see `variants` in `core/match.js`.
 
 A game can also offer a bot: pass it to `startGame`, as `games/protonnect/ui.js` does.
 

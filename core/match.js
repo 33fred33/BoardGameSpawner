@@ -6,9 +6,11 @@
 //
 // A game calls startGame(rules, render) where rules has:
 //   players              how many players the game needs
-//   setup()              returns the initial state (plain JSON data)
+//   setup(variant)       returns the initial state (plain JSON data)
 //   move(state, p, m)    returns the new state, or throws an Error if illegal
 //   view(state, p)       returns what player p may see; hide secrets here
+//   variants             optional { label, options: [{ id, name }] }: the host picks
+//                        one before the match, and setup gets its id
 // and render(root, view, me, sendMove, ready) draws the game into root. ready is
 // false while a player is missing; moves are refused until it is true.
 //
@@ -34,10 +36,11 @@ function startGame(rules, render, bot = null) {
   // With bots in the other seats the match stays in this browser: no peer.
   function hostMatch(withBot) {
     const code = randomCode();
+    const variant = rules.variants && document.getElementById("variant").value;
     const peer = withBot ? null : new Peer(PEER_PREFIX + code);
     // seats[p] = { conn, token, info }; the host's own seat has no connection.
     const seats = Array.from({ length: rules.players }, () => ({ conn: null, token: null, info: "" }));
-    let state = rules.setup();
+    let state = rules.setup(variant);
     let thinking = null; // the state a bot is choosing a move for
 
     const isConnected = (p) => p === 0 || withBot || seats[p].conn !== null;
@@ -127,7 +130,7 @@ function startGame(rules, render, bot = null) {
     }
 
     function restart() {
-      state = rules.setup();
+      state = rules.setup(variant);
       refresh();
     }
 
@@ -288,7 +291,10 @@ function startGame(rules, render, bot = null) {
       const code = input.value.trim().toLowerCase();
       if (code) location.search = "?join=" + encodeURIComponent(code);
     };
+    const { label, options } = rules.variants || {};
     bar.replaceChildren(
+      ...(options ? [el("label", { className: "variant" }, label + ": ",
+        el("select", { id: "variant" }, ...options.map(({ id, name }) => el("option", { value: id, textContent: name }))))] : []),
       el("button", { id: "create", textContent: "Create match", onclick: () => hostMatch(false) }),
       ...(bot ? [el("button", { id: "play-bot", textContent: "Play against bot", onclick: () => hostMatch(true) })] : []),
       el("span", { textContent: "or" }),

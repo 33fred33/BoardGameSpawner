@@ -19,6 +19,7 @@ They are in `DEFAULTS` at the top of `createBot`. The bot is kept minimal on pur
 - The thread runs from source text instead of its own file, because browsers refuse worker files when the page is opened from disk.
 - A match against the bot never leaves the browser, so it doesn't use PeerJS.
 - The bot receives only `rules.view()` for its own seat, like any player. It can't see the opponent's hand or the deck.
+- It knows which deck is being played, and guesses hidden cards from that deck.
 - It uses its own fast copy of the rules. If `rules.js` changes, `bot.js` must change too.
 - The match layer waits at least 0.7 seconds before showing a bot move, so people can follow it.
 
@@ -36,7 +37,7 @@ The bot then plays the most visited action. Ties go to the higher value.
 
 **Reward.** The final score difference, bot minus opponent, divided by 20 and limited to between -1 and 1.
 
-**Actions.** An action is a card type, a cell and a rotation. It never depends on the guessed hand, so the same play from different guessed hands is one node. Five pairs of cards are identical, which leaves 27 types from 32 cards, so playing either card of a pair is also one node.
+**Actions.** An action is a card type, a cell and a rotation. It never depends on the guessed hand, so the same play from different guessed hands is one node. In the original deck five pairs of cards are identical, which leaves 27 types from 32 cards, so playing either card of a pair is also one node.
 
 **Actions that are not always available.** On the opponent's turns, only actions possible with the guessed hand take part. `available` counts how often an action could have been chosen, and replaces the parent's visits in UCB1, as in information set MCTS. For the bot's own actions both numbers are the same.
 
@@ -58,7 +59,7 @@ The bot then plays the most visited action. Ties go to the higher value.
 
 ## Test results
 
-Measured on 2026-12-29 on a desktop PC. Every shuffle was played twice with the seats swapped. Score rate counts a draw as half a win, and the margin is the average score difference with its 95% interval. "Greedy" always plays the card that scores most right away.
+Measured on 2026-12-29 on a desktop PC, with the original deck. Every shuffle was played twice with the seats swapped. Score rate counts a draw as half a win, and the margin is the average score difference with its 95% interval. "Greedy" always plays the card that scores most right away.
 
 | Match | Games | Wins / draws / losses | Score rate | Margin |
 |---|---|---|---|---|
@@ -82,3 +83,18 @@ These comparisons were made with the earlier version:
 - **Depth:** 100 iterations look 2 moves ahead on average, because most of them try each first move once.
 - **Exploration constant:** 0, 0.02, 0.05, 0.15 and 0.5 won between 57% and 61% against greedy in about 500 games each. The margin was larger for 0 (+2.5) and 0.02 (+2.0) than for the rest (+1.0 to +1.5). The value 0.02 keeps some exploration.
 - **Fast rules:** they matched `rules.js` in every one of 37,950 random moves, and from the position in [RULES.md](RULES.md) where a player is stuck.
+
+### Long deck
+
+Measured on 2026-12-30, with the same settings.
+
+| Match | Games | Wins / draws / losses | Score rate | Margin |
+|---|---|---|---|---|
+| Bot vs greedy | 320 | 134 / 6 / 180 | 43% | -20.2 ± 4.2 |
+| Reward scale 100 vs 20 | 88 | 42 / 0 / 46 | 48% | +5.4 ± 6.3 |
+| Reward scale 200 vs 20 | 88 | 42 / 1 / 45 | 48% | +10.0 ± 7.1 |
+
+- **Weaker than greedy:** with the original deck it is the other way round.
+- **Bigger scores:** two greedy players score 408 points per game between them, against 48 with the original deck. A lead of 20 points already gives the highest reward, but a larger scale did not win more games, so it stays at 20.
+- **Speed:** about 45 ms per move, 246 ms at most, with 10 to 12 games running at once.
+- **Fast rules:** they matched `rules.js` in all 4,620 random moves.

@@ -16,16 +16,17 @@ const BEATS = { scissors: "paper", paper: "rock", rock: "scissors" };
 
 const rules = {
   players: 2,
+  variants: { label: "Deck", options: Object.entries(DECKS).map(([id, { name, cards }]) => ({ id, name: name + " (" + cards.length + " cards)" })) },
 
-  setup() {
-    const deck = shuffle(CARDS.map((c) => c.id));
+  setup(deckId = "original") {
+    const deck = shuffle(DECKS[deckId].cards.map((c) => c.id));
     // Two upright cards side by side, blank halves at the bottom.
     const placed = [
       { card: deck.pop(), x: 0, y: 0, rot: 3 },
       { card: deck.pop(), x: 1, y: 0, rot: 3 },
     ];
     const hands = Array.from({ length: rules.players }, () => deck.splice(-HAND_SIZE));
-    return { deck, hands, placed, turn: 0, skipped: false, over: false, scores: hands.map(() => 0), last: null };
+    return { deckId, deck, hands, placed, turn: 0, skipped: false, over: false, scores: hands.map(() => 0), last: null };
   },
 
   // A move is { card, x, y, rot }, like a placed card.
@@ -50,13 +51,14 @@ const rules = {
     const order = hands.map((_, i) => (player + 1 + i) % rules.players);
     const next = order.find((p) => hands[p].some((id) => legalTargets(placed, id).length > 0));
     const over = next === undefined;
-    return { deck, hands, placed, turn: over ? order[0] : next, skipped: !over && next !== order[0], over, scores, last: { player, points } };
+    return { deckId: state.deckId, deck, hands, placed, turn: over ? order[0] : next, skipped: !over && next !== order[0], over, scores, last: { player, points } };
   },
 
   // Players see their own hand, but only how many cards the others and the
   // deck have.
   view(state, player) {
     return {
+      deckId: state.deckId,
       hand: state.hands[player],
       handCounts: state.hands.map((hand) => hand.length),
       deckCount: state.deck.length,
@@ -83,7 +85,7 @@ function visibleCells(placed) {
 }
 
 function cardInfo(id) {
-  return CARDS.find((c) => c.id === id);
+  return CARDS_BY_ID[id];
 }
 
 function symbolOf(card) {

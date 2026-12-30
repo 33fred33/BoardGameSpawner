@@ -33,9 +33,10 @@ function createBot(cards) {
   }
 
   // ---------- Fast copy of the rules ----------
-  // The board is a flat grid, big enough for a game that grows in one direction.
+  // The board is a flat grid, big enough for a game that grows in one direction:
+  // each card adds one cell.
 
-  const SIZE = 80;
+  const SIZE = 2 * (cards.length + 4);
   const CELLS = SIZE * SIZE;
   const cellAt = (x, y) => (y + SIZE / 2) * SIZE + x + SIZE / 2;
   const LINE_STEPS = [-SIZE, 1 - SIZE, 1, SIZE + 1, SIZE, SIZE - 1, -1, -SIZE - 1];
@@ -49,7 +50,7 @@ function createBot(cards) {
       kind: new Uint8Array(CELLS),
       type: new Uint8Array(CELLS), // of the card showing its symbol there
       mask: new Uint8Array(CELLS), // and its lines
-      cells: new Uint16Array(64), // the used cells
+      cells: new Uint16Array(cards.length + 2), // the used cells
       cellCount: 0,
       hands: [[], []],
       deck: [],
@@ -368,8 +369,11 @@ const protonnectBot = {
 
   chooseMove(view, me) {
     if (!this.worker) {
-      const source = "const bot = (" + createBot + ")(" + JSON.stringify(CARDS) + ");" +
-        "onmessage = ({ data }) => postMessage({ id: data.id, move: bot.chooseMove(data.view, data.me).move });";
+      const source = createBot + "const DECKS = " + JSON.stringify(DECKS) + ", bots = {};" +
+        "onmessage = ({ data: { id, view, me } }) => {" +
+        "  const bot = bots[view.deckId] ||= createBot(DECKS[view.deckId].cards);" +
+        "  postMessage({ id, move: bot.chooseMove(view, me).move });" +
+        "};";
       this.worker = new Worker(URL.createObjectURL(new Blob([source], { type: "text/javascript" })));
       this.worker.onmessage = ({ data }) => {
         this.waiting.get(data.id).resolve(data.move);

@@ -1,9 +1,9 @@
 const CELL = 80; // pixels per cell at zoom 1
-const ZOOMS = [0.4, 1, 1.8];
+const ZOOMS = [0.25, 0.4, 1, 1.8];
 
 // What this player is looking at and choosing. Never sent to anyone.
 let current = null; // the latest { root, view, me, sendMove, ready }
-let camera = { x: 1, y: 1, zoom: 1 }; // cell at the centre, and index in ZOOMS
+let camera = { x: 1, y: 1, zoom: 2 }; // cell at the centre, and index in ZOOMS
 let selected = null; // id of the chosen hand card
 let ghost = null; // where it would go: { x, y, rot }
 let drag = null;
@@ -27,8 +27,8 @@ function draw() {
       el("span", { id: "last-move", textContent: lastMove(view, me) })),
     el("div", { className: "opponent" },
       el("span", { textContent: "Opponent's hand:" }),
-      ...Array.from({ length: view.handCounts[opponent] }, () => cardImage("back", "Hidden card")),
-      el("span", { id: "deck", textContent: "Deck: " + view.deckCount })),
+      ...Array.from({ length: view.handCounts[opponent] }, () => el("img", { src: "cards/back.svg", alt: "Hidden card", draggable: false })),
+      el("span", { id: "deck", textContent: DECKS[view.deckId].name + ": " + view.deckCount + " left" })),
     drawBoard(view),
     el("p", { id: "message", textContent: message(view, me, ready) }),
     el("div", { className: "hand" }, ...view.hand.map((id) => {
@@ -126,8 +126,10 @@ function drawBoard(view) {
   return board;
 }
 
-function cardImage(id, alt = id) {
-  return el("img", { src: "cards/" + id + ".svg", alt, draggable: false, decoding: "sync" });
+function cardImage(id) {
+  const { symbol, color, edges } = cardInfo(id);
+  const src = "data:image/svg+xml," + encodeURIComponent(cardSvg(cardInfo(id)));
+  return el("img", { src, alt: color + " " + symbol + ", lines " + edges.join(" "), draggable: false, decoding: "sync" });
 }
 
 function boardCard({ card, x, y, rot }) {
