@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cover Up</title>
+  <link rel="stylesheet" href="../../core/style.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <p><a href="../../index.html">All games</a></p>
+  <h1>Cover Up</h1>
+  <div id="match"></div>
+  <div id="game"></div>
+
+  <details id="help">
+    <summary>How to play</summary>
+    <ul>
+      <li><strong>Goal:</strong> four of your color in a row, in any direction. It must still be there when your next turn starts.</li>
+      <li><strong>Every card</strong> has an orange half and a blue half, so you always place something for your opponent too.</li>
+      <li><strong>Place your card</strong> so that one half covers a symbol it beats, of any color, and the other half goes on an empty space. Rock beats scissors, scissors beats paper, paper beats rock.</li>
+      <li><strong>Then show</strong> the card you will place next turn. Everyone can see it.</li>
+    </ul>
+    <p>With the goal "Row or square", a 2 by 2 square of your color wins too.</p>
+  </details>
+
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js" integrity="sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu" crossorigin="anonymous"></script>
+  <script src="../../core/match.js"></script>
+  <script src="rules.js"></script>
+  <script src="bot.js"></script>
+  <script src="ui.js"></script>
+</body>
+</html>

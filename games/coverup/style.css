@@ -1,0 +1,38 @@
+:root { --orange: #e8871e; --blue: #2468a8; }
+body { max-width: 760px; margin: 1rem auto; }
+h1 { margin: 0.25rem 0; }
+#match { margin-bottom: 0.75rem; }
+#help { margin-top: 1.5rem; }
+
+#message { margin: 0.5rem 0; min-height: 2.6em; font-weight: 600; }
+#message.alarm { color: #b00020; }
+.orange-text { color: #b35f00; }
+.blue-text { color: var(--blue); }
+
+.players { display: flex; gap: 0.75rem; }
+.player { flex: 1; padding: 0.5rem; border: 3px solid #ddd; border-radius: 8px; }
+.player.active { border-color: #222; }
+.player p { margin: 0 0 0.35rem; font-size: 0.9rem; }
+
+.half { display: block; box-sizing: border-box; }
+.half svg { display: block; width: 100%; height: 100%; }
+.half.orange { background: var(--orange); }
+.half.blue { background: var(--blue); }
+
+.card { display: inline-flex; border: 2px solid #fff; outline: 1px solid #555; border-radius: 5px; overflow: hidden; }
+.card .half { width: 46px; height: 46px; }
+.no-card { display: inline-block; height: 50px; line-height: 50px; color: #666; font-size: 0.9rem; }
+
+#board { position: relative; height: 46vh; min-height: 300px; background: #e9e6de; border-radius: 8px; overflow: hidden; user-select: none; }
+#board .cell { position: absolute; }
+#board .cell .half { width: 100%; height: 100%; border: 1px solid #fff; }
+#board .cell.last { box-shadow: 0 0 0 3px #222; z-index: 1; }
+#board .cell.ghost { box-shadow: 0 0 0 3px #7b2cbf; opacity: 0.9; z-index: 2; }
+#board .cell.shape { box-shadow: 0 0 0 4px #ffd400; z-index: 3; }
+#board .danger { position: absolute; right: 6%; top: 6%; width: 22%; height: 22%; border-radius: 50%; background: #b00020; border: 1px solid #fff; box-sizing: border-box; }
+#board .target { position: absolute; z-index: 4; box-sizing: border-box; padding: 0; background: transparent; border: 3px dashed #fff; cursor: pointer; }
+
+.actions, .hand { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.75rem; }
+.hand button { padding: 4px; background: #eee; border: 3px solid transparent; border-radius: 8px; cursor: pointer; }
+.hand button:enabled { border-color: #7b2cbf; }
+.hand button:disabled { cursor: default; }
